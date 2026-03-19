@@ -5,12 +5,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using Microsoft.Win32;
-using Ookii.Dialogs.Wpf;
-using DayOfWeek = MultiRPC.JsonClasses.DayOfWeek;
 
 namespace MultiRPC.GUI.Pages
 {
@@ -21,14 +20,13 @@ namespace MultiRPC.GUI.Pages
     {
         public static TriggerPage _TriggerPage;
 
-        private static DayOfWeek ActiveDay = DayOfWeek.Monday;
-        private static Button ActiveButton;
-        private static CustomProfile ActiveProfile;
-        private bool TimerLengthLogicRunning;
-        
         public TriggerPage(double pageWidth)
         {
             InitializeComponent();
+
+
+            gridContent.IsEnabled = true;
+            gridToAdd.Visibility = Visibility.Collapsed;
             Width = pageWidth;
             _TriggerPage = this;
             btnMonday.Tag = DayOfWeek.Monday;
@@ -38,126 +36,53 @@ namespace MultiRPC.GUI.Pages
             btnFriday.Tag = DayOfWeek.Friday;
             btnSaturday.Tag = DayOfWeek.Saturday;
             btnSunday.Tag = DayOfWeek.Sunday;
-            
-            Loaded += async (sender, args) =>
-            {
-                UpdateText();
-
-                if (App.Config.HadTriggerWarning) return;
-                await CustomMessageBox.Show(App.Text.TriggerWarning);
-                App.Config.HadTriggerWarning = true;
-                await App.Config.Save();
-            };
         }
 
-        public void UpdateText()
-        {
-            UpdateTimerButton();
-            txtTime.Text = App.Text.Time;
-
-            btnMonday.Content = App.Text.Mon;
-            btnTuesday.Content = App.Text.Tu;
-            btnWednesday.Content = App.Text.We;
-            btnThursday.Content = App.Text.Th;
-            btnFriday.Content = App.Text.Fr;
-            btnSaturday.Content = App.Text.Sa;
-            btnSunday.Content = App.Text.Su;
-
-            tblStartTime.Text = $"{App.Text.StartTime}: ";
-            tblEndTime.Text = $"{App.Text.EndTime}: ";
-            tblStartTimeInvalid.Text = App.Text.TimeInvalid;
-            tblEndTimeInvalid.Text = App.Text.TimeInvalid;
-            tblTimerInvalid.Text = App.Text.TimeInvalid;
-            txtTimer.Text = App.Text.Timer;
-            tblLength.Text = $"{App.Text.Length}: ";
-            btnFileLocation.Content = App.Text.SelectFile;
-            tblFileChange.Text = App.Text.FileChange;
-            tblFile.Text = $"{App.Text.File}: ";
-            tblFolder.Text = $"{App.Text.Folder}: ";
-            tblFolderChange.Text = App.Text.FolderChange;
-            tblProcessOpenedActivated.Text = App.Text.ProcessOpenedActivated;
-            tblProcess.Text = $"{App.Text.Process}: ";
-            btnSelectExe.Content = App.Text.SelectExe;
-            tblCanNotGetFindFile.Text = App.Text.CantFindFile;
-            btnFolderLocation.Content = App.Text.SelectFolder;
-            tblCanNotGetFindFolder.Text = App.Text.CantFindFolder;
-            tblCanNotGetProcessLocation.Text = App.Text.CantFindExe;
-        }
-
-        private void UpdateTimerButton()
-        {
-            btnStartTimer.IsEnabled = ActiveProfile.Triggers.TimerLength != TimeSpan.Zero;
-            btnStartTimer.Content = 
-                MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.IsUsingTimer ? 
-                    App.Text.StopTimer : App.Text.StartTimer;
-        }
-        
         private void DayButton_OnClick(object sender, RoutedEventArgs e)
         {
-            var but = (Button) sender;
-            var newActiveDay = (DayOfWeek) but.Tag;
-            ActiveDay = newActiveDay;
-            
-            (ActiveButton ?? btnMonday).SetResourceReference(Control.BackgroundProperty, "AccentColour2SCBrush");
-            ActiveButton = but;
-            ActiveButton.SetResourceReference(Control.BackgroundProperty, "AccentColour1SCBrush");
-            UpdateTimerTimes(MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Times.First(x => x.Date == ActiveDay));
-        }
-
-        private void UpdateTimerTimes(Day day)
-        {
-            txtEndTime.Text =
-                $"{day.EndTime.Hours:00}:{day.EndTime.Minutes:00}:{day.EndTime.Seconds:00}";
-            txtStartTime.Text =
-                $"{day.StartTime.Hours:00}:{day.StartTime.Minutes:00}:{day.StartTime.Seconds:00}";
-        }
-
-        private void UpdateTime(object sender, EventArgs args) => 
-            UpdateTimer(MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()]);
-        
-        public void CustomProfileButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (ActiveProfile != null)
+            if (((Button)sender).Background == App.Current.Resources["AccentColour1SCBrush"])
             {
-                ActiveProfile.Triggers.PropertyChanged -= UpdateTime;
+                MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Time.Days.Add((DayOfWeek)((Button)sender).Tag);
+                ((Button)sender).SetResourceReference(ButtonBase.BackgroundProperty, "AccentColour2SCBrush");
             }
-            
+            else
+            {
+                MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Time.Days.Remove((DayOfWeek)((Button)sender).Tag);
+                ((Button)sender).SetResourceReference(ButtonBase.BackgroundProperty, "AccentColour1SCBrush");
+            }
+
+            MasterCustomPage.SaveProfiles();
+        }
+
+        private string GetNumber(CustomProfile profile, DayOfWeek dayOfWeek)
+        {
+            return profile.Triggers.Time.Days.Contains(dayOfWeek) ? "2" : "1";
+        }
+
+        public async void CustomProfileButton_Click(object sender, RoutedEventArgs e)
+        {
             var profile = MasterCustomPage.Profiles[((Button)sender).Content.ToString()];
-            ActiveProfile = profile;
-            ActiveProfile.Triggers.PropertyChanged += UpdateTime;
 
-            UpdateTimerButton();
-            txtTimerLength.IsEnabled = !profile.Triggers.IsUsingTimer;
+            btnMonday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Monday)}SCBrush");
+            btnTuesday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Tuesday)}SCBrush");
+            btnWednesday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Wednesday)}SCBrush");
+            btnThursday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Thursday)}SCBrush");
+            btnFriday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Friday)}SCBrush");
+            btnSaturday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Saturday)}SCBrush");
+            btnSunday.SetResourceReference(Control.BackgroundProperty, $"AccentColour{GetNumber(profile, DayOfWeek.Sunday)}SCBrush");
 
-            UpdateTimerLength();
-            UpdateTimerTimes(profile.Triggers.Times.First(x => x.Date == ActiveDay));
+            txtTimerLength.Text =
+                $"{profile.Triggers.TimerLength.Hours:00}:{profile.Triggers.TimerLength.Minutes:00}:{profile.Triggers.TimerLength.Seconds:00}";
+            txtEndTime.Text =
+                $"{profile.Triggers.Time.EndTime.Hours:00}:{profile.Triggers.Time.EndTime.Minutes:00}:{profile.Triggers.Time.EndTime.Seconds:00}";
+            txtStartTime.Text =
+                $"{profile.Triggers.Time.StartTime.Hours:00}:{profile.Triggers.Time.StartTime.Minutes:00}:{profile.Triggers.Time.StartTime.Seconds:00}";
 
             txtFolderLocation.Text = profile.Triggers.FolderChange;
             txtFileLocation.Text = profile.Triggers.FileChange;
             txtProcessLocation.Text = profile.Triggers.Process;
         }
 
-        private async Task UpdateTimerLength()
-        {
-            if (TimerLengthLogicRunning)
-            {
-                return;
-            }
-            TimerLengthLogicRunning = true;
-
-            while (ActiveProfile.Triggers.IsUsingTimer && ActiveProfile.Triggers.TimeTimerStarted != null)
-            {
-                var time = ActiveProfile.Triggers.TimerLength
-                    .Subtract(DateTime.Now.Subtract(ActiveProfile.Triggers.TimeTimerStarted.Value));
-                txtTimerLength.Text =
-                    $"{time.Hours:00}:{time.Minutes:00}:{time.Seconds:00}";
-                await Task.Delay(1000);
-            }
-            txtTimerLength.Text =
-                $"{ActiveProfile.Triggers.TimerLength.Hours:00}:{ActiveProfile.Triggers.TimerLength.Minutes:00}:{ActiveProfile.Triggers.TimerLength.Seconds:00}";
-            TimerLengthLogicRunning = false;
-        }
-        
         private void TimespanLogic(string time, Action<TimeSpan> editLogic, TextBlock errorTbl)
         {
             if (MasterCustomPage.CurrentButton == null)
@@ -173,7 +98,7 @@ namespace MultiRPC.GUI.Pages
                 return;
             }
 
-            if (TimeSpan.TryParseExact(time, "h\\:mm\\:ss", new NumberFormatInfo(), out var span))
+            if (TimeSpan.TryParseExact(time, "h\\:mm\\:ss", new NumberFormatInfo(), out TimeSpan span))
             {
                 editLogic(span);
                 errorTbl.Visibility = Visibility.Collapsed;
@@ -218,16 +143,12 @@ namespace MultiRPC.GUI.Pages
             }
         }
 
+
         private void TxtTimerLength_OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            if (TimerLengthLogicRunning)
-            {
-                return;
-            }
-            
             TimespanLogic(
             txtTimerLength.Text, 
-            timeSpan =>
+            (timeSpan) =>
             {
                 MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.TimerLength = timeSpan;
             }, 
@@ -238,9 +159,9 @@ namespace MultiRPC.GUI.Pages
         {
             TimespanLogic(
                 txtEndTime.Text,
-                timeSpan =>
+                (timeSpan) =>
                 {
-                    MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Times.First(x => x.Date == ActiveDay).EndTime = timeSpan;
+                    MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Time.EndTime = timeSpan;
                 },
                 tblEndTimeInvalid);
         }
@@ -249,9 +170,9 @@ namespace MultiRPC.GUI.Pages
         {
             TimespanLogic(
                 txtStartTime.Text,
-                timeSpan =>
+                (timeSpan) =>
                 {
-                    MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Times.First(x => x.Date == ActiveDay).StartTime = timeSpan;
+                    MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()].Triggers.Time.StartTime = timeSpan;
                 },
                 tblStartTimeInvalid);
         }
@@ -280,10 +201,16 @@ namespace MultiRPC.GUI.Pages
 
         private void BtnFolderName_OnClick(object sender, RoutedEventArgs e)
         {
-            var openFileDialog = new VistaFolderBrowserDialog();
+            //Find a better way of getting Folder
+            var openFileDialog = new OpenFileDialog
+            {
+                CheckFileExists = false,
+                ValidateNames = false,
+                FileName = "Don't Edit this part"
+            };
             if (openFileDialog.ShowDialog(App.Current.MainWindow).Value)
             {
-                txtFolderLocation.Text = openFileDialog.SelectedPath;
+                txtFolderLocation.Text = openFileDialog.FileName.Remove(openFileDialog.FileName.LastIndexOf('\\'));
             }
         }
 
@@ -299,35 +226,36 @@ namespace MultiRPC.GUI.Pages
 
         private void CboProcess_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (e.AddedItems.Count == 0) return;
-            
-            try
+            if (e.AddedItems.Count != 0)
             {
-                var processLocation = ((Process)e.AddedItems[0])?.MainModule?.FileName;
-                txtProcessLocation.Text = Path.GetFileName(processLocation);
-                ProcessWatcher.Start();
-            }
-            catch (Exception exception)
-            {
-                App.Logging.Error("Application", exception);
-                tblCanNotGetProcessLocation.Visibility = Visibility.Visible;
+                try
+                {
+                    var processLocation = ((Process) e.AddedItems[0]).MainModule?.FileName;
+                    txtProcessLocation.Text = processLocation;
+                }
+                catch (Exception exception)
+                {
+                    App.Logging.Error("Application", exception);
+                    tblCanNotGetProcessLocation.Visibility = Visibility.Visible;
+                }
             }
         }
 
         private void CboProcess_OnDropDownOpened(object sender, EventArgs e)
         {
             //This for some reason this doesn't get some of them :thonk:
-            var processesNames = new List<string>();
+            var processName = new List<string>();
             var processes = new List<Process>(Process.GetProcesses().AsEnumerable());
-            for (var i = 0; i < processes.LongCount(); i++)
+            for (int i = 0; i < processes.LongCount(); i++)
             {
-                var process = processes[i];
-                if (processesNames.Contains(process.ProcessName))
+                if (processName.Contains(processes[i].ProcessName))
                 {
-                    processes.Remove(process);
-                    i--;
+                    processes.Remove(processes[i]);
                 }
-                processesNames.Add(process.ProcessName);
+                else
+                {
+                    processName.Add(processes[i].ProcessName);
+                }
             }
             cboProcess.ItemsSource = processes;
         }
@@ -338,7 +266,7 @@ namespace MultiRPC.GUI.Pages
             openFileDialog.Filter = "Programs | *.exe";
             if (openFileDialog.ShowDialog(App.Current.MainWindow).Value)
             {
-                txtProcessLocation.Text = Path.GetFileName(openFileDialog.FileName);
+                txtProcessLocation.Text = openFileDialog.FileName.Split('\\').Last();
             }
         }
 
@@ -362,21 +290,6 @@ namespace MultiRPC.GUI.Pages
                 tblCanNotGetProcessLocation,
                 false, 
                 true);
-        }
-
-        private void UpdateTimer(CustomProfile profile)
-        {
-            btnStartTimer.IsEnabled = profile.Triggers.TimerLength != TimeSpan.Zero;
-            txtTimerLength.IsEnabled = !profile.Triggers.IsUsingTimer;
-            UpdateTimerButton();
-        }
-        
-        private void BtnStartTimer_OnClick(object sender, RoutedEventArgs e)
-        {
-            var profile = MasterCustomPage.Profiles[MasterCustomPage.CurrentButton.Content.ToString()];
-            profile.Triggers.IsUsingTimer = btnStartTimer.Content == App.Text.StartTimer;
-            UpdateTimerLength();
-            UpdateTimer(profile);
         }
     }
 }

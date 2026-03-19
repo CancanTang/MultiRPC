@@ -1,6 +1,5 @@
 ﻿using System;
 using System.ComponentModel;
-using System.Extra;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
@@ -37,60 +36,29 @@ namespace MultiRPC.GUI
 
         public MainWindow()
         {
-            if (App.Config.Debug)
+            InitializeComponent();
+
+            Title += (App.IsAdministrator ? " (Administrator)" : "");
+            tblTitle.Text = Title;
+            if (this != Application.Current.MainWindow)
             {
-                try
-                {
-                    InitializeComponent();
-                    Title += (App.IsAdministrator ? " (Administrator)" : "");
-                    tblTitle.Text = Title;
-                    if (this != Application.Current.MainWindow)
-                    {
-                        return;
-                    }
-
-                    var mainPage = new MainPage();
-                    StartLogic(mainPage);
-                    mainPage.frmContent.Navigated += MainPagefrmContent_OnNavigated;
-
-                    TaskbarIcon = new TaskbarIcon
-                    {
-                        IconSource = Icon
-                    };
-                    TaskbarIcon.TrayLeftMouseDown += IconOnTrayLeftMouseDown;
-                    TaskbarIcon.TrayToolTip = new ToolTip(App.Text.HideMultiRPC);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.ToString(), "Main app error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                return;
             }
-            else
+
+            var mainPage = new MainPage();
+            StartLogic(mainPage);
+            mainPage.frmContent.Navigated += MainPagefrmContent_OnNavigated;
+
+            TaskbarIcon = new TaskbarIcon
             {
-                InitializeComponent();
-                Title += (App.IsAdministrator ? " (Administrator)" : "");
-                tblTitle.Text = Title;
-                if (this != Application.Current.MainWindow)
-                {
-                    return;
-                }
-
-                var mainPage = new MainPage();
-                StartLogic(mainPage);
-                mainPage.frmContent.Navigated += MainPagefrmContent_OnNavigated;
-
-                TaskbarIcon = new TaskbarIcon
-                {
-                    IconSource = Icon
-                };
-                TaskbarIcon.TrayLeftMouseDown += IconOnTrayLeftMouseDown;
-                TaskbarIcon.TrayToolTip = new ToolTip(App.Text.HideMultiRPC);
-            }
+                IconSource = Icon
+            };
+            TaskbarIcon.TrayLeftMouseDown += IconOnTrayLeftMouseDown;
+            TaskbarIcon.TrayToolTip = new ToolTip(App.Text.HideMultiRPC);
         }
 
         private MainWindow(Page page, bool minButton = true)
         {
-            
             InitializeComponent();
             StartLogic(page);
             ShowInTaskbar = false;
@@ -221,43 +189,20 @@ namespace MultiRPC.GUI
 
         private void MainWindow_ContentRendered(object sender, EventArgs e)
         {
-           
             if (!File.Exists(App.Config.ActiveTheme))
             {
                 App.Config.ActiveTheme = Path.Combine("Assets", "Themes", "DarkTheme" + Theme.ThemeExtension);
                 App.Config.Save();
             }
 
-            if (App.Config.Debug)
-            {
-                try
-                {
-                    ThemeEditorPage.UpdateGlobalUI();
-                    MakeWinAnimation(_openStoryboard, 0, 1);
-                    _openStoryboard.Begin(this);
+            ThemeEditorPage.UpdateGlobalUI();
+            MakeWinAnimation(_openStoryboard, 0, 1);
+            _openStoryboard.Begin(this);
 
-                    if (firstRun)
-                    {
-                        MainPage._MainPage.frmRPCPreview.Content = new RPCPreview(RPCPreview.ViewType.Default);
-                        firstRun = false;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.ToString(), "UI error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            else
+            if (firstRun)
             {
-                ThemeEditorPage.UpdateGlobalUI();
-                MakeWinAnimation(_openStoryboard, 0, 1);
-                _openStoryboard.Begin(this);
-
-                if (firstRun)
-                {
-                    MainPage._MainPage.frmRPCPreview.Content = new RPCPreview(RPCPreview.ViewType.Default);
-                    firstRun = false;
-                }
+                MainPage._MainPage.frmRPCPreview.Content = new RPCPreview(RPCPreview.ViewType.Default);
+                firstRun = false;
             }
         }
 
@@ -316,91 +261,40 @@ namespace MultiRPC.GUI
 
         private void MainPagefrmContent_OnNavigated(object sender, NavigationEventArgs e)
         {
-            if (App.Config.Debug)
+            if (frmContent.Content != null && Application.Current.MainWindow == this)
             {
-                try
+                var runCode = !RPC.IsRPCRunning;
+                var content = ((Frame) sender).Content;
+
+                if (runCode)
                 {
-                    if (frmContent.Content != null && Application.Current.MainWindow == this)
+                    switch (content)
                     {
-                        var runCode = !RPC.IsRPCRunning;
-                        var content = ((Frame)sender).Content;
-
-                        if (runCode)
-                        {
-                            switch (content)
-                            {
-                                case MultiRPCPage _:
-                                    ((MainPage)frmContent.Content).btnStart.Content = $"{App.Text.Start} MultiRPC";
-                                    break;
-                                case MasterCustomPage _:
-                                    ((MainPage)frmContent.Content).btnStart.Content = App.Text.StartCustom;
-                                    break;
-                            }
-                        }
-                        else
-                        {
-                            ((MainPage)frmContent.Content).btnUpdate.IsEnabled = true;
-                            switch (content)
-                            {
-                                case MultiRPCPage _ when RPC.Type != RPC.RPCType.MultiRPC:
-                                case MasterCustomPage _ when RPC.Type != RPC.RPCType.Custom:
-                                    ((MainPage)frmContent.Content).btnUpdate.IsEnabled = false;
-                                    break;
-                                default:
-                                    {
-                                        if (!(content is MasterCustomPage) && !(content is MultiRPCPage))
-                                        {
-                                            ((MainPage)frmContent.Content).btnUpdate.IsEnabled = false;
-                                        }
-
-                                        break;
-                                    }
-                            }
-                        }
+                        case MultiRPCPage _:
+                            ((MainPage) frmContent.Content).btnStart.Content = $"{App.Text.Start} MultiRPC";
+                            break;
+                        case MasterCustomPage _:
+                            ((MainPage) frmContent.Content).btnStart.Content = App.Text.StartCustom;
+                            break;
                     }
                 }
-                catch (Exception ex)
+                else
                 {
-                    MessageBox.Show(ex.ToString(), "Main app error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
-            }
-            else
-            {
-                if (frmContent.Content != null && Application.Current.MainWindow == this)
-                {
-                    var runCode = !RPC.IsRPCRunning;
-                    var content = ((Frame)sender).Content;
-
-                    if (runCode)
+                    ((MainPage) frmContent.Content).btnUpdate.IsEnabled = true;
+                    switch (content)
                     {
-                        switch (content)
+                        case MultiRPCPage _ when RPC.Type != RPC.RPCType.MultiRPC:
+                        case MasterCustomPage _ when RPC.Type != RPC.RPCType.Custom:
+                            ((MainPage) frmContent.Content).btnUpdate.IsEnabled = false;
+                            break;
+                        default:
                         {
-                            case MultiRPCPage _:
-                                ((MainPage)frmContent.Content).btnStart.Content = $"{App.Text.Start} MultiRPC";
-                                break;
-                            case MasterCustomPage _:
-                                ((MainPage)frmContent.Content).btnStart.Content = App.Text.StartCustom;
-                                break;
-                        }
-                    }
-                    else
-                    {
-                        ((MainPage)frmContent.Content).btnUpdate.IsEnabled = true;
-                        switch (content)
-                        {
-                            case MultiRPCPage _ when RPC.Type != RPC.RPCType.MultiRPC:
-                            case MasterCustomPage _ when RPC.Type != RPC.RPCType.Custom:
-                                ((MainPage)frmContent.Content).btnUpdate.IsEnabled = false;
-                                break;
-                            default:
+                            if (!(content is MasterCustomPage) && !(content is MultiRPCPage))
                                 {
-                                    if (!(content is MasterCustomPage) && !(content is MultiRPCPage))
-                                    {
-                                        ((MainPage)frmContent.Content).btnUpdate.IsEnabled = false;
-                                    }
-
-                                    break;
+                                    ((MainPage) frmContent.Content).btnUpdate.IsEnabled = false;
                                 }
+
+                                break;
                         }
                     }
                 }
@@ -409,42 +303,17 @@ namespace MultiRPC.GUI
 
         private void MainWindow_OnActivateChanged(object sender, EventArgs e)
         {
-            if (App.Config.Debug)
+            Animations.ThicknessAnimation(WindowsContent, IsActive ? new Thickness(1) : new Thickness(0),
+                WindowsContent.BorderThickness,
+                propertyPath: new PropertyPath(Border.BorderThicknessProperty));
+            if (TaskbarIcon != null)
             {
-                try
-                {
-                    Animations.ThicknessAnimation(WindowsContent, IsActive ? new Thickness(1) : new Thickness(0),
-                        WindowsContent.BorderThickness,
-                        propertyPath: new PropertyPath(Border.BorderThicknessProperty));
-                    if (TaskbarIcon != null)
-                    {
-                        TaskbarIcon.TrayToolTip = new ToolTip(!IsActive ? App.Text.ShowMultiRPC : App.Text.HideMultiRPC);
-                    }
-
-                    if (!IsActive)
-                    {
-                        _timeWindowWasDeactivated = DateTime.Now;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.ToString(), "Main app error", MessageBoxButton.OK, MessageBoxImage.Error);
-                }
+                TaskbarIcon.TrayToolTip = new ToolTip(!IsActive ? App.Text.ShowMultiRPC : App.Text.HideMultiRPC);
             }
-            else
-            {
-                Animations.ThicknessAnimation(WindowsContent, IsActive ? new Thickness(1) : new Thickness(0),
-                       WindowsContent.BorderThickness,
-                       propertyPath: new PropertyPath(Border.BorderThicknessProperty));
-                if (TaskbarIcon != null)
-                {
-                    TaskbarIcon.TrayToolTip = new ToolTip(!IsActive ? App.Text.ShowMultiRPC : App.Text.HideMultiRPC);
-                }
 
-                if (!IsActive)
-                {
-                    _timeWindowWasDeactivated = DateTime.Now;
-                }
+            if (!IsActive)
+            {
+                _timeWindowWasDeactivated = DateTime.Now;
             }
         }
 

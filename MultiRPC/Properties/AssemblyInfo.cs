@@ -8,7 +8,7 @@ using System.Windows;
 [assembly: AssemblyTitle("MultiRPC")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Fluxpoint Development")]
+[assembly: AssemblyCompany("Discord Universe")]
 [assembly: AssemblyProduct("MultiRPC")]
 [assembly: AssemblyCopyright("Copyright ©  2019 xXBuilderBXx")]
 [assembly: AssemblyTrademark("")]
@@ -49,5 +49,5 @@ using System.Windows;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("5.5.1.0")]
-[assembly: AssemblyFileVersion("5.5.1.0")]
+[assembly: AssemblyVersion("5.3.1.3")]
+[assembly: AssemblyFileVersion("5.3.1.3")]

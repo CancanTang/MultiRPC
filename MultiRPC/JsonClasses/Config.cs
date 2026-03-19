@@ -1,17 +1,12 @@
-﻿using System;
-using System.Globalization;
+﻿using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
-using System.Windows;
 using Newtonsoft.Json;
 
 namespace MultiRPC.JsonClasses
 {
     public class Config
     {
-        /// <summary> Debug test </summary>
-        public bool Debug = false;
-
         /// <summary> What language is to be shown </summary>
         public string ActiveLanguage = CultureInfo.CurrentUICulture.Name;
 
@@ -56,34 +51,23 @@ namespace MultiRPC.JsonClasses
 
         public bool ShowPageTooltips = true;
 
-        //TODO: Make it so this can be changed in GUI
-        public int ProcessWaitingTime = 2;
-
-        public bool HadTriggerWarning = false;
-        
         /// <summary> Get the settings stored on disk </summary>
-        public static Config Load()
+        public static Task<Config> Load()
         {
             if (File.Exists(FileLocations.ConfigFileLocalLocation))
             {
-                try
+                using (var file = File.OpenText(FileLocations.ConfigFileLocalLocation))
                 {
-                    using StreamReader file = File.OpenText(FileLocations.ConfigFileLocalLocation);
-                    JsonSerializer serializer = new JsonSerializer
+                    var serializer = new JsonSerializer
                     {
                         NullValueHandling = NullValueHandling.Ignore,
                         Formatting = Formatting.Indented
                     };
-                    return (Config)serializer.Deserialize(file, typeof(Config));
-                }
-                catch(Exception ex)
-                {
-                    MessageBox.Show(ex.ToString(), "Startup error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return new Config();
+                    return Task.FromResult((Config) serializer.Deserialize(file, typeof(Config)));
                 }
             }
 
-            return new Config();
+            return Task.FromResult(new Config());
         }
 
         /// <summary> Save the config </summary>

@@ -80,7 +80,8 @@ namespace MultiRPC.GUI.Pages
             if (!RPC.IsRPCRunning)
             {
                 RPC.UpdateType(RPC.RPCType.Custom);
-                RPC.SetPresence(MasterCustomPage.Profiles[MasterCustomPage._MasterCustomPage.tblProfileName.Text]);
+                RPC.SetPresence(tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text, tbSmallKey.Text,
+                    tbSmallText.Text, cbElapasedTime.IsChecked.Value);
             }
 
             if (!_haveDoneAutoStart)
@@ -102,66 +103,68 @@ namespace MultiRPC.GUI.Pages
         {
             if (!RPC.IsRPCRunning || RPC.Type == RPC.RPCType.Custom)
             {
-                RPC.SetPresence(MasterCustomPage.Profiles[MasterCustomPage._MasterCustomPage.tblProfileName.Text]);
+                RPC.SetPresence(tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text, tbSmallKey.Text,
+                    tbSmallText.Text, cbElapasedTime.IsChecked.Value);
             }
         }
 
         private void TbLargeText_OnTextChanged(object sender, TextChangedEventArgs e)
         {
             MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, largeText: tbLargeText.Text);
             SetPresence();
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
             CanRunRPC();
         }
 
         private void TbSmallText_OnTextChanged(object sender, TextChangedEventArgs e)
         {
             MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, smallText: tbSmallText.Text);
             SetPresence();
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
             CanRunRPC();
         }
 
-        public void TbText1_OnTextChanged(object sender, TextChangedEventArgs e)
+        public async void TbText1_OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
+            var text = await MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
 
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text);
             SetPresence();
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
             CanRunRPC();
         }
 
-        private void TbText2_OnTextChanged(object sender, TextChangedEventArgs e)
+        private async void TbText2_OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
+            var text = await MultiRPCAndCustomLogic.CheckImageText((TextBox) sender);
 
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, text2: tbText2.Text);
             SetPresence();
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
             CanRunRPC();
         }
 
         private void CbElapasedTime_OnChecked(object sender, RoutedEventArgs e)
         {
             MultiRPCAndCustomLogic.UpdateTimestamps((CheckBox) sender);
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, showTime: cbElapasedTime.IsChecked);
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
         }
 
         private void TbLargeKey_OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, largeKey: tbLargeKey.Text);
             SetPresence();
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
         }
 
         private void TbSmallKey_OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, smallKey: tbSmallKey.Text);
             SetPresence();
-        }
-
-        private void TbClientID_OnTextChanged(object sender, TextChangedEventArgs e)
-        {
-            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text,  clientID: tbClientID.Text);
-            CanRunRPC(true);
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
         }
 
         public async Task<bool> CanRunRPC(bool tokenTextChanged = false)
@@ -169,7 +172,15 @@ namespace MultiRPC.GUI.Pages
             return await MultiRPCAndCustomLogic.CanRunRPC(tbText1, tbText2, tbSmallText, tbLargeText, tbClientID,
                 tokenTextChanged);
         }
-        
+
+        //Custom Page Code
+        private void TbClientID_OnTextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateProfile(MasterCustomPage._MasterCustomPage.tblProfileName.Text, tbText1.Text, tbText2.Text, tbLargeKey.Text, tbLargeText.Text,
+                tbSmallKey.Text, tbSmallText.Text, tbClientID.Text, cbElapasedTime.IsChecked.Value);
+            CanRunRPC(true);
+        }
+
         public static async Task StartCustomProfileLogic(string buttonName, bool fromStartUp = false)
         {
             if (fromStartUp)
@@ -291,23 +302,23 @@ namespace MultiRPC.GUI.Pages
             return Task.CompletedTask;
         }
 
-        private Task UpdateProfile(string profileName, string text1 = null, string text2 = null, string largeKey = null,
-            string largeText = null, string smallKey = null, string smallText = null, string clientID = null, bool? showTime = null)
+        private Task UpdateProfile(string profileName, string text1, string text2, string largeKey,
+            string largeText, string smallKey, string smallText, string clientID, bool showTime)
         {
-            if (!IsLoaded)
+            var oldProfile = MasterCustomPage.Profiles[profileName];
+            MasterCustomPage.Profiles[profileName] = new CustomProfile
             {
-                return Task.CompletedTask;
-            }
-            
-            var profile = MasterCustomPage.Profiles[profileName];
-            profile.LargeKey = largeKey ?? profile.LargeKey;
-            profile.Text1 = text1 ?? profile.Text1;
-            profile.Text2 = text2 ?? profile.Text2;
-            profile.LargeText = largeText ?? profile.LargeText;
-            profile.SmallKey = smallKey ?? profile.SmallKey;
-            profile.SmallText = smallText ?? profile.SmallText;
-            profile.ShowTime = showTime ?? profile.ShowTime;
-            profile.ClientID = clientID ?? profile.ClientID;
+                LargeKey = largeKey,
+                Text1 = text1,
+                Text2 = text2,
+                LargeText = largeText,
+                SmallKey = smallKey,
+                SmallText = smallText,
+                ShowTime = showTime,
+                ClientID = clientID,
+                Name = profileName,
+                Triggers = oldProfile.Triggers
+            };
             MasterCustomPage.SaveProfiles();
 
             return Task.CompletedTask;
